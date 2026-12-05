@@ -64,7 +64,7 @@ cp -R "$APP" Payload/
 zip -qry CarWithin-ZXMOTO-unsigned.ipa Payload
 ls -lh CarWithin-ZXMOTO-unsigned.ipa
 
-log "注入 MFi 三件套（$MFI_TAG）"
+log "注入 MFi 三件套（${MFI_TAG}）"
 MFI_URL="https://github.com/$UPSTREAM_REPO/releases/download/$MFI_TAG/CarWithin-${MFI_TAG#v}-unsigned.ipa"
 curl -fsSL --retry 3 -o "$TMP/mfi.ipa" "$MFI_URL"
 rm -rf "$TMP/mfi" && mkdir -p "$TMP/mfi"
