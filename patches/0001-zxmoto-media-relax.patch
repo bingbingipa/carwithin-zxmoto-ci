@@ -1,0 +1,35 @@
+diff --git a/App/MediaSockets.swift b/App/MediaSockets.swift
+index c6b4dda..4b48654 100644
+--- a/App/MediaSockets.swift
++++ b/App/MediaSockets.swift
+@@ -25,7 +25,14 @@ final class MediaTCPListener {
+             var remote = sockaddr_in(); var count = socklen_t(MemoryLayout<sockaddr_in>.size)
+             let client = withUnsafeMutablePointer(to: &remote) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { accept(fd, $0, &count) } }
+             guard client >= 0 else { return }
+-            guard remote.sin_addr.s_addr == allowed.s_addr, let callback = self.onConnection else { close(client); return }
++            guard let callback = self.onConnection else { close(client); return }
++            // 对端地址不一致时放行并留痕：CarPlay 在热点/双网卡场景下，媒体回连可能来自
++            // 与 RTSP 控制通道不同的本地地址，原先这里静默 close，表现为永远停在首帧。
++            if remote.sin_addr.s_addr != allowed.s_addr {
++                let raw = UInt32(bigEndian: remote.sin_addr.s_addr)
++                let source = "\(raw >> 24 & 255).\(raw >> 16 & 255).\(raw >> 8 & 255).\(raw & 255)"
++                NSLog("%@", "CarWithin media: 媒体回连来源 \(source) 与对端 \(peerAddress) 不一致，已放行")
++            }
+             callback(MediaTCPConnection(fd: client, queue: queue))
+         }
+         source.setCancelHandler { close(fd) }; source.resume()
+diff --git a/App/ReceiverViewController.swift b/App/ReceiverViewController.swift
+index 12df142..8a5eab8 100644
+--- a/App/ReceiverViewController.swift
++++ b/App/ReceiverViewController.swift
+@@ -384,8 +384,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
+             case .ninebot: return CWL("九号 5 寸")
+             case .ninebotSeven: return CWL("九号 7 寸")
+             case .tailing: return CWL("台铃 4.3 寸")
+-            case .zxmoto25: return CWL("张雪 500RR（25）") + CWL("（实验）")
+-            case .zxmoto26: return CWL("张雪 500RR（26）") + CWL("（实验）")
++            case .zxmoto25: return CWL("张雪 500RR（25）")
++            case .zxmoto26: return CWL("张雪 500RR（26）")
+             case .zeehoAE4i: return CWL("极核 AE4i Pro+ 6.2 寸")
+             case .zeehoAE6: return CWL("极核 AE6 Pro 6.2 寸")
+             case .zeehoAE5i: return "极核 AE5i Pro 6.2 寸"

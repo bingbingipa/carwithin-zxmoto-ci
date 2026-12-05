@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 读当前 Wi-Fi 名称（App 用它提示“请先加入仪表热点”） -->
+	<key>com.apple.developer.networking.wifi-info</key>
+	<true/>
+	<!-- Bonjour / mDNS 浏览 CarPlay 与仪表服务 -->
+	<key>com.apple.developer.networking.multicast</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.network.server</key>
+	<true/>
+</dict>
+</plist>
