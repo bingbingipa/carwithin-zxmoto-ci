@@ -119,6 +119,24 @@ static NSString *zxPathRes(id self, SEL _cmd, NSString *name, NSString *ext) {
     return r;
 }
 
+// ---------- 兜底：若页面用新 config 重建了 userContentController，再补一次 ----------
+static IMP origDidMove;
+
+static void zxDidMove(id self, SEL _cmd) {
+    ((void (*)(id, SEL))origDidMove)(self, _cmd);
+    static char kInjected;
+    if (objc_getAssociatedObject(self, &kInjected)) return;
+    objc_setAssociatedObject(self, &kInjected, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak id weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        id wv = weakSelf;
+        if ([wv isKindOfClass:[WKWebView class]]) {
+            [(WKWebView *)wv evaluateJavaScript:ZXInjectionScript() completionHandler:nil];
+        }
+    });
+}
+
 static void ZXSwizzle(Class cls, SEL sel, IMP newImp, IMP *store, BOOL isClass) {
     if (!cls) return;
     Method m = isClass ? class_getClassMethod(cls, sel) : class_getInstanceMethod(cls, sel);
@@ -138,4 +156,7 @@ static void ZXThemeInit(void) {
               (IMP)zxImage, &origImage, YES);
     ZXSwizzle(objc_getClass("NSBundle"), @selector(pathForResource:ofType:),
               (IMP)zxPathRes, &origPathRes, NO);
+    ZXSwizzle(objc_getClass("WKWebView"), @selector(didMoveToWindow),
+              (IMP)zxDidMove, &origDidMove, NO);
+    NSLog(@"[ZXTheme] loaded");
 }
