@@ -1,0 +1,48 @@
+name: build-dylib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'dylib/**'
+      - '.github/workflows/build-dylib.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: compile arm64 dylib
+        run: |
+          set -euo pipefail
+          xcrun --sdk iphoneos clang \
+            -arch arm64 -miphoneos-version-min=15.0 \
+            -dynamiclib -fobjc-arc -fblocks -O2 \
+            -framework Foundation -framework UIKit -framework WebKit \
+            -install_name @executable_path/ZXTheme.dylib \
+            -o ZXTheme.dylib dylib/ZXTheme.m
+          file ZXTheme.dylib
+          xcrun --sdk iphoneos codesign --force --sign - ZXTheme.dylib
+          shasum -a 256 ZXTheme.dylib
+
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release delete zxtheme --yes --cleanup-tag || true
+          gh release create zxtheme ZXTheme.dylib \
+            --title "ZXTheme dylib" \
+            --notes "ZXMOTO UI theme injection, arm64, adhoc"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ZXTheme-dylib
+          path: ZXTheme.dylib
